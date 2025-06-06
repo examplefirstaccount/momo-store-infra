@@ -1,0 +1,35 @@
+backend:
+  image:
+    repository: selnastol/momo-backend
+    tag: 1.0.21390-d216bae5
+    pullPolicy: IfNotPresent
+  replicas: 2
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 500Mi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    cpuUtilization: 75
+
+frontend:
+  image:
+    repository: selnastol/momo-frontend
+    tag: 1.0.21428-76e8cb5e
+    pullPolicy: IfNotPresent
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  ingress:
+    enabled: true
+    host: momo-store.local

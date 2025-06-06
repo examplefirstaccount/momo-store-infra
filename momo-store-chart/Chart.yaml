@@ -1,0 +1,13 @@
+apiVersion: v2
+name: momo-store-chart
+description: Helm chart for the Momo Store application stack
+type: application
+
+version: 0.1.0
+appVersion: "latest"
+
+dependencies:
+- name: backend
+  version: 0.1.0
+- name: frontend
+  version: 0.1.0
