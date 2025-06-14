@@ -1,0 +1,6 @@
+- name: Set up Dev Stand
+  hosts: dev_stand
+  become: true
+  roles:
+  - common
+  - docker

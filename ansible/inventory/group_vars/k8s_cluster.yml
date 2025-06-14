@@ -1,0 +1,6 @@
+external_ip: "100.100.100.100"
+domain: "yourdomain.com"
+email: "you@example.com"
+argo_domain: "argocd.{{ domain }}"
+new_argo_admin_password: "somenewpass"
+k3s_version: "v1.29.0+k3s1"

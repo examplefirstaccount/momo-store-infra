@@ -1,0 +1,52 @@
+- name: Install dependencies
+  apt:
+    name: "{{ item }}"
+    state: present
+  loop:
+  - gpg
+  - software-properties-common
+
+- name: Add HashiCorp GPG key
+  apt_key:
+    url: https://apt.releases.hashicorp.com/gpg
+    state: present
+
+- name: Add HashiCorp repository
+  apt_repository:
+    repo: "deb [arch=amd64] https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main"
+    state: present
+    filename: hashicorp
+
+- name: Install Vault
+  apt:
+    name: vault
+    state: present
+    update_cache: yes
+
+- name: Create Vault configuration directory
+  file:
+    path: /etc/vault.d
+    state: directory
+    mode: '0755'
+
+- name: Configure Vault
+  template:
+    src: vault-config.hcl.j2
+    dest: /etc/vault.d/vault.hcl
+    mode: '0644'
+
+- name: Create systemd service for Vault
+  template:
+    src: vault.service.j2
+    dest: /etc/systemd/system/vault.service
+    mode: '0644'
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: yes
+
+- name: Enable and start Vault service
+  systemd:
+    name: vault
+    state: started
+    enabled: yes

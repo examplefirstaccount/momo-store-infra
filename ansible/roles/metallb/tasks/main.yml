@@ -1,0 +1,34 @@
+- name: Install MetalLB
+  k8s:
+    state: present
+    definition: "{{ lookup('url', 'https://raw.githubusercontent.com/metallb/metallb/v0.15.2/config/manifests/metallb-native.yaml') }}"
+
+- name: Wait for MetalLB pods
+  k8s_info:
+    kind: Pod
+    namespace: metallb-system
+    wait: yes
+    wait_timeout: 300
+
+- name: Configure MetalLB IPAddressPool
+  k8s:
+    state: present
+    definition:
+      apiVersion: metallb.io/v1beta1
+      kind: IPAddressPool
+      metadata:
+        name: default-pool
+        namespace: metallb-system
+      spec:
+        addresses:
+        - "{{ external_ip }}/32"
+
+- name: Configure MetalLB L2Advertisement
+  k8s:
+    state: present
+    definition:
+      apiVersion: metallb.io/v1beta1
+      kind: L2Advertisement
+      metadata:
+        name: default
+        namespace: metallb-system

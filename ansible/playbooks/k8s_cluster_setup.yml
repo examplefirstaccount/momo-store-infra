@@ -1,0 +1,11 @@
+- name: Set up Kubernetes cluster
+  hosts: k8s_cluster
+  become: true
+  roles:
+  - common
+  # - k3s
+  - helm
+  # - metallb
+  - nginx_ingress
+  - cert_manager
+  - argocd

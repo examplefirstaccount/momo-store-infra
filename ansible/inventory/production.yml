@@ -1,0 +1,24 @@
+all:
+  children:
+    k8s_cluster:
+      hosts:
+        k8s-master:
+          ansible_host: 10.0.0.1
+        # k8s-node1:
+        #   ansible_host: 10.0.0.2
+        # k8s-node2:
+        #   ansible_host: 10.0.0.3
+
+    vault_nexus:
+      hosts:
+        vault-nexus-server:
+          ansible_host: 10.0.0.2
+
+    dev_stand:
+      hosts:
+        dev-stand-server:
+          ansible_host: 10.0.0.3
+
+  vars:
+    ansible_user: ubuntu
+    ansible_ssh_private_key_file: ~/.ssh/id_personal

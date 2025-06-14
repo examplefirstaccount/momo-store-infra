@@ -1,0 +1,6 @@
+- name: Set up Nexus
+  hosts: vault_nexus
+  become: true
+  roles:
+  - common
+  - nexus

@@ -1,0 +1,11 @@
+- name: Install Nginx Ingress
+  k8s:
+    state: present
+    definition: "{{ lookup('url', 'https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.12.1/deploy/static/provider/cloud/deploy.yaml') }}"
+
+- name: Wait for Nginx Ingress pods
+  k8s_info:
+    kind: Pod
+    namespace: ingress-nginx
+    wait: yes
+    wait_timeout: 300

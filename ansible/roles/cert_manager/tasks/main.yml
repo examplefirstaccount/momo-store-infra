@@ -1,0 +1,30 @@
+- name: Install Cert Manager
+  k8s:
+    state: present
+    definition: "{{ lookup('url', 'https://github.com/cert-manager/cert-manager/releases/download/v1.14.4/cert-manager.yaml') }}"
+
+- name: Wait for Cert Manager pods
+  k8s_info:
+    kind: Pod
+    namespace: cert-manager
+    wait: yes
+    wait_timeout: 180
+
+- name: Configure Cert Manager ClusterIssuer
+  k8s:
+    state: present
+    definition:
+      apiVersion: cert-manager.io/v1
+      kind: ClusterIssuer
+      metadata:
+        name: letsencrypt-prod
+      spec:
+        acme:
+          email: "{{ email }}"
+          server: https://acme-v02.api.letsencrypt.org/directory
+          privateKeySecretRef:
+            name: letsencrypt-prod-key
+          solvers:
+          - http01:
+              ingress:
+                class: nginx

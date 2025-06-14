@@ -1,0 +1,19 @@
+- name: Update apt package index
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install common packages
+  apt:
+    name: "{{ item }}"
+    state: present
+  loop:
+  - curl
+  - wget
+  - git
+  - unzip
+  - jq
+  - gnupg
+  - software-properties-common
+  - apt-transport-https
+  - ca-certificates

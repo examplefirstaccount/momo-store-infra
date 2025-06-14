@@ -1,0 +1,130 @@
+- name: Create argocd namespace
+  k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: argocd
+
+- name: Install ArgoCD
+  k8s:
+    state: present
+    definition: "{{ lookup('url', 'https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml') }}"
+    namespace: argocd
+
+- name: Create ArgoCD certificate
+  k8s:
+    state: present
+    definition:
+      apiVersion: cert-manager.io/v1
+      kind: Certificate
+      metadata:
+        name: argocd-server-tls
+        namespace: argocd
+      spec:
+        secretName: argocd-server-tls
+        issuerRef:
+          name: letsencrypt-prod
+          kind: ClusterIssuer
+        dnsNames:
+        - "{{ argo_domain }}"
+    namespace: argocd
+
+- name: Download ArgoCD CLI
+  get_url:
+    url: https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+    dest: /tmp/argocd-linux-amd64
+    mode: '0755'
+
+- name: Install ArgoCD CLI
+  copy:
+    src: /tmp/argocd-linux-amd64
+    dest: /usr/local/bin/argocd
+    remote_src: yes
+    mode: '0755'
+
+- name: Clean up ArgoCD CLI
+  file:
+    path: /tmp/argocd-linux-amd64
+    state: absent
+
+- name: Patch nginx ingress for SSL passthrough
+  k8s:
+    state: present
+    namespace: ingress-nginx
+    definition:
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ingress-nginx-controller
+      spec:
+        template:
+          spec:
+            containers:
+            - name: controller
+              args:
+              - --enable-ssl-passthrough
+
+- name: Create ArgoCD ingress
+  k8s:
+    state: present
+    definition:
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: argocd-server-ingress
+        namespace: argocd
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-prod
+          nginx.ingress.kubernetes.io/ssl-passthrough: "true"
+          nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+      spec:
+        ingressClassName: nginx
+        rules:
+        - host: "{{ argo_domain }}"
+          http:
+            paths:
+            - path: /
+              pathType: Prefix
+              backend:
+                service:
+                  name: argocd-server
+                  port:
+                    name: https
+        tls:
+        - hosts:
+          - "{{ argo_domain }}"
+          secretName: argocd-server-tls
+    namespace: argocd
+
+- name: Get initial ArgoCD password
+  command: kubectl get secret -n argocd argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+  register: argocd_initial_password
+  changed_when: false
+  no_log: true
+
+- name: Update ArgoCD admin password
+  command: |
+    argocd login {{ argo_domain }} \
+      --username admin \
+      --password "{{ argocd_initial_password.stdout }}" && \
+    argocd account update-password \
+      --current-password "{{ argocd_initial_password.stdout }}" \
+      --new-password "{{ new_argo_admin_password }}"
+  when: argocd_initial_password.stdout != ""
+  no_log: true
+
+- name: Delete initial admin secret
+  k8s:
+    state: absent
+    namespace: argocd
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: argocd-initial-admin-secret
+  when: argocd_initial_password.stdout != ""
+
+- name: Set default context to argocd
+  command: kubectl config set-context --current --namespace=argocd
