@@ -1,8 +1,9 @@
 backend:
   image:
-    repository: selnastol/momo-backend
+    repository: nexus.selnastol.ru/momo-backend
     tag: 1.0.21390-d216bae5
     pullPolicy: IfNotPresent
+    pullSecrets: nexus-credentials
   replicas: 2
   resources:
     requests:
@@ -19,9 +20,10 @@ backend:
 
 frontend:
   image:
-    repository: selnastol/momo-frontend
+    repository: nexus.selnastol.ru/momo-frontend
     tag: 1.0.21428-76e8cb5e
     pullPolicy: IfNotPresent
+    pullSecrets: nexus-credentials
   replicas: 1
   resources:
     requests:
@@ -33,3 +35,10 @@ frontend:
   ingress:
     enabled: true
     host: momo-store.local
+
+# kubectl create secret docker-registry nexus-credentials \
+#   --docker-server=nexus.selnastol.ru \
+#   --docker-username=docker-pull-user \
+#   --docker-password=your-password \
+#   --docker-email=your-email@example.com \
+#   -n your-namespace

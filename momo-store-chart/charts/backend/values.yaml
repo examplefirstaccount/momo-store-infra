@@ -1,7 +1,8 @@
 image:
-  repository: selnastol/momo-backend
+  repository: nexus.selnastol.ru/momo-backend
   tag: 1.0.21390-d216bae5
   pullPolicy: IfNotPresent
+  pullSecrets: nexus-credentials
 replicas: 2
 resources:
   requests:

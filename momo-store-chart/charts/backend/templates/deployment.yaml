@@ -52,3 +52,5 @@ spec:
           failureThreshold: 6
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
+      imagePullSecrets:
+      - name: {{ .Values.image.pullSecrets }}
