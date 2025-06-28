@@ -1,5 +1,5 @@
 apiVersion: v2
-name: momo-store-chart
+name: momo-store
 description: Helm chart for the Momo Store application stack
 type: application
 

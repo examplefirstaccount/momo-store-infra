@@ -34,11 +34,4 @@ frontend:
       memory: 128Mi
   ingress:
     enabled: true
-    host: momo-store.local
-
-# kubectl create secret docker-registry nexus-credentials \
-#   --docker-server=nexus.selnastol.ru \
-#   --docker-username=docker-pull-user \
-#   --docker-password=your-password \
-#   --docker-email=your-email@example.com \
-#   -n your-namespace
+    host: momo.selnastol.ru

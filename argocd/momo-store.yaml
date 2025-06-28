@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: momo-store
+  namespace: argocd
+spec:
+  destination:
+    namespace: momo-store
+    server: https://kubernetes.default.svc
+  source:
+    path: ''
+    repoURL: https://nexus.selnastol.ru/repository/helm-internal/
+    targetRevision: 0.1.*
+    chart: momo-store
+  sources: []
+  project: default
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true

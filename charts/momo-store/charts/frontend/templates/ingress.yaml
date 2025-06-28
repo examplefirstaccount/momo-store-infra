@@ -4,9 +4,14 @@ kind: Ingress
 metadata:
   name: frontend-ingress
   annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
   ingressClassName: "nginx"
+  tls:
+  - hosts:
+    - {{ .Values.ingress.host }}
+    secretName: momo-store-tls
   rules:
   - host: {{ .Values.ingress.host }}
     http:

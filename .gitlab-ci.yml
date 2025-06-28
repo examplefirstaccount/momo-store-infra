@@ -1,0 +1,19 @@
+stages:
+- module-pipelines
+
+helm-deploy:
+  stage: module-pipelines
+  trigger:
+    include: "/charts/momo-store/.gitlab-ci.yml"
+    strategy: depend
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "pipeline"
+    when: always
+  - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    changes:
+    - "charts/momo-store/charts/**/values.yaml"
+    - "charts/momo-store/charts/**/Chart.yaml"
+    - "charts/momo-store/Chart.yaml"
+    - "charts/momo-store/values.yaml"
+    when: always
+  - when: never

@@ -1,0 +1,86 @@
+stages:
+- build-helm
+- deploy-prod
+
+variables:
+  CHART_VERSION: 0.1.${CI_PIPELINE_ID}
+  FRONTEND_IMAGE: "momo-frontend"
+  BACKEND_IMAGE: "momo-backend"
+  HELM_CHART_NAME: "momo-store"
+  HELM_REPO: "https://nexus.selnastol.ru/repository/helm-internal/"
+  NEXUS_API: "https://nexus.selnastol.ru/v2"
+
+build-helm-chart:
+  stage: build-helm
+  image: alpine
+  before_script:
+  - apk add --no-cache curl yq jq
+
+  - curl https://get.helm.sh/helm-v3.11.0-rc.1-linux-amd64.tar.gz --output helm.tar.gz
+  - tar -zxvf helm.tar.gz
+  - mv linux-amd64/helm /usr/local/bin/helm
+  script:
+  - cd charts/momo-store
+
+  - |
+    BACKEND_VERSION=$(
+      curl -s -u "${NEXUS_USERNAME}:${NEXUS_PASSWORD}" \
+        "${NEXUS_API}/${BACKEND_IMAGE}/tags/list" |
+      jq -r '.tags[]' |
+      grep -v latest |
+      sort -V |
+      tail -n 1
+    )
+    echo "BACKEND_VERSION=${BACKEND_VERSION}" >> build.env
+
+  - |
+    FRONTEND_VERSION=$(
+      curl -s -u "${NEXUS_USERNAME}:${NEXUS_PASSWORD}" \
+        "${NEXUS_API}/${FRONTEND_IMAGE}/tags/list" |
+      jq -r '.tags[]' |
+      grep -v latest |
+      sort -V |
+      tail -n 1
+    )
+    echo "FRONTEND_VERSION=${FRONTEND_VERSION}" >> build.env
+
+  - cat build.env
+
+  - yq e ".backend.image.tag = \"${BACKEND_VERSION}\"" -i values.yaml
+  - yq e ".frontend.image.tag = \"${FRONTEND_VERSION}\"" -i values.yaml
+  - yq e ".image.tag = \"${BACKEND_VERSION}\"" -i charts/frontend/values.yaml
+  - yq e ".image.tag = \"${FRONTEND_VERSION}\"" -i charts/frontend/values.yaml
+
+  - cat values.yaml
+
+  - helm package . --version ${CHART_VERSION} --app-version ${FRONTEND_VERSION}
+  - curl -u "${NEXUS_USERNAME}:${NEXUS_PASSWORD}" ${HELM_REPO} --upload-file ${HELM_CHART_NAME}-${CHART_VERSION}.tgz
+
+argocd-deploy:
+  stage: deploy-prod
+  image: alpine
+  needs: [ "build-helm-chart" ]
+  when: manual
+  variables:
+    ARGOCD_SERVER: "argocd.selnastol.ru"
+    ARGOCD_APP_NAME: "momo-store"
+  before_script:
+  - apk add curl
+  - curl -sSL -o /usr/local/bin/argocd https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+  - chmod +x /usr/local/bin/argocd
+  script:
+  - |
+    argocd login $ARGOCD_SERVER \
+      --username $ARGOCD_USERNAME \
+      --password $ARGOCD_PASSWORD
+  - argocd app set $ARGOCD_APP_NAME --sync-policy none
+  - |
+    argocd app sync $ARGOCD_APP_NAME \
+      --revision $CHART_VERSION \
+      --prune \
+      --force
+  - |
+    argocd app wait $ARGOCD_APP_NAME \
+      --health \
+      --timeout 300
+  - argocd app set $ARGOCD_APP_NAME --sync-policy automated

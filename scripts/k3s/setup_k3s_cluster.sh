@@ -6,6 +6,10 @@ EXTERNAL_IP="100.100.100.100"
 DOMAIN="yourdomain.com"
 EMAIL="you@example.com"
 ARGO_DOMAIN="argocd.${DOMAIN}"
+NEXUS_DOMAIN="nexus.${DOMAIN}"
+NEXUS_USER="username"
+NEXUS_PASSWORD="password"
+HELM_CHART_URL="someurl"
 NEW_ARGO_ADMIN_PASSWORD="somenewpass"
 
 echo "[*] Installing K3s..."
@@ -142,4 +146,25 @@ argocd account update-password \
 
 kubectl delete secret -n argocd argocd-initial-admin-secret
 
-kubectl config set-context --current --namespace=argocd
+echo "Set up secrets"
+kubectl create secret docker-registry nexus-credentials \
+  --docker-server=$NEXUS_DOMAIN \
+  --docker-username=$NEXUS_USER \
+  --docker-password=$NEXUS_PASSWORD \
+  -n your-app-namespace
+
+cat <<EOF | kubectl apply -f -
+apiVersion: v1
+kind: Secret
+metadata:
+  name: your-app-helm-repo
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  name: your-app-helm-repo
+  url: $HELM_CHART_URL
+  type: helm
+  username: $NEXUS_USER
+  password: $NEXUS_PASSWORD
+EOF
